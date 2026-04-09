@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id          Int        @id @default(autoincrement())
+  sku         String     @unique
+  name        String
+  category    String
+  price       Float
+  stock       Int
+  supplier    String
+  description String?
+  status      String     @default("in-stock")
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  saleItems   SaleItem[]
+  imports     Import[]
+}
+
+model Customer {
+  id             Int      @id @default(autoincrement())
+  name           String
+  email          String   @unique
+  phone          String
+  city           String
+  segment        String   @default("retail")
+  totalPurchases Int      @default(0)
+  totalSpent     Float    @default(0)
+  joinDate       DateTime @default(now())
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  sales          Sale[]
+  user           User?
+}
+
+model Sale {
+  id            Int        @id @default(autoincrement())
+  orderNumber   String     @unique
+  customerId    Int?
+  customerName  String
+  subtotal      Float
+  tax           Float
+  total         Float
+  status        String     @default("pending")
+  paymentMethod String
+  paymentStatus String     @default("pending")
+  notes         String?
+  date          DateTime   @default(now())
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  customer      Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  items         SaleItem[]
+}
+
+model SaleItem {
+  id          Int      @id @default(autoincrement())
+  saleId      Int
+  productId   Int?
+  productName String
+  quantity    Int
+  unitPrice   Float
+  total       Float
+  sale        Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+}
+
+model Import {
+  id        Int      @id @default(autoincrement())
+  supplier  String
+  sku       String
+  productId Int?
+  quantity  Int
+  unitCost  Float
+  totalCost Float
+  date      DateTime
+  status    String   @default("pending")
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+}
+
+model User {
+  id         Int       @id @default(autoincrement())
+  username   String?   @unique
+  email      String    @unique
+  password   String
+  name       String
+  phone      String?
+  address    String?
+  role       String    @default("customer")
+  customerId Int?      @unique
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+}
